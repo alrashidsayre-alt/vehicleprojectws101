@@ -1,6 +1,8 @@
 <?php
 require_once '../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/auth.php';
+require_role('admin');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('index.php');
