@@ -19,15 +19,15 @@ try {
     )->fetchAll();
 } catch (PDOException $exception) {
     write_log('List service types failed: ' . $exception->getMessage());
-    $errorMessage = 'Unable to load service types right now.';
+    $errorMessage = 'We could not load the service types. Your data is safe.';
 }
 
 $messages = [
-    'created'  => ['success', 'Service type added successfully.'],
+    'created'  => ['success', 'Service type added successfully.', 'Log a service record', BASE_URL . 'pages/services/create.php'],
     'updated'  => ['success', 'Service type updated successfully.'],
     'deleted'  => ['success', 'Service type deleted successfully.'],
-    'notfound' => ['error', 'Service type not found.'],
-    'inuse'    => ['error', 'This service type is used by existing service records and cannot be deleted.'],
+    'notfound' => ['error', 'That service type could not be found. It may have been deleted.'],
+    'inuse'    => ['error', 'This service type is used by existing service records, so it cannot be deleted. Edit it instead, or remove those records first.'],
     'error'    => ['error', 'Something went wrong. Please try again.'],
 ];
 
@@ -41,15 +41,18 @@ require $basePath . 'includes/header.php';
 </div>
 
 <?php if (isset($messages[$status])): ?>
-    <div class="<?= e($messages[$status][0]) ?>"><?= e($messages[$status][1]) ?></div>
+    <div class="<?= e($messages[$status][0]) ?>">
+        <?= e($messages[$status][1]) ?>
+        <?php if (isset($messages[$status][2])): ?>
+            <a class="next-step" href="<?= e($messages[$status][3]) ?>"><?= e($messages[$status][2]) ?> &rarr;</a>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 
 <?php if ($errorMessage !== ''): ?>
-    <p class="error"><?= e($errorMessage) ?></p>
-<?php endif; ?>
-
-<?php if (empty($types)): ?>
-    <p>No service types found.</p>
+    <?= error_notice($errorMessage) ?>
+<?php elseif (empty($types)): ?>
+    <?= empty_state('tag', 'No service types yet', 'Add the services your shop offers, such as Oil Change or Brake Service.', 'create.php', 'Add a service type') ?>
 <?php else: ?>
     <table>
         <tr>

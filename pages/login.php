@@ -7,6 +7,7 @@ if (is_logged_in()) {
 
 $errors = [];
 $status = $_GET['status'] ?? '';
+$next = safe_return_url($_POST['next'] ?? $_GET['next'] ?? '');
 $username = clean_input($_COOKIE['remembered_username'] ?? '');
 $remember = isset($_COOKIE['remembered_username']);
 
@@ -33,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 write_activity_log('Login: ' . $username);
-                redirect('dashboard.php');
+                redirect($next);
             }
 
             write_activity_log('Failed login attempt: ' . $username);
@@ -57,6 +58,8 @@ require $basePath . 'includes/header.php';
         <div class="success">Account created. You can log in now.</div>
     <?php elseif ($status === 'loggedout'): ?>
         <div class="success">You have been logged out.</div>
+    <?php elseif ($status === 'expired'): ?>
+        <div class="error">Your session expired after 30 minutes of inactivity. Log in again to continue where you left off.</div>
     <?php endif; ?>
 
     <?php if (isset($errors['general'])): ?>
@@ -64,6 +67,8 @@ require $basePath . 'includes/header.php';
     <?php endif; ?>
 
     <form method="post" action="login.php">
+        <input type="hidden" name="next" value="<?= e($next) ?>">
+
         <label>Username</label>
         <input type="text" name="username" value="<?= e($username) ?>">
 

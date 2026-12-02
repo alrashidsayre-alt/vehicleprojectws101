@@ -3,6 +3,7 @@ require_once '../../config/database.php';
 require_once '../../includes/functions.php';
 require_once '../../includes/auth.php';
 require_login();
+require_staff();
 
 $keyword = clean_input($_GET['keyword'] ?? '');
 $typeFilter = clean_input($_GET['service_type_id'] ?? '');
@@ -16,17 +17,18 @@ try {
     $records = get_service_records($pdo, $keyword, $typeFilter);
 } catch (PDOException $exception) {
     write_log('List service records failed: ' . $exception->getMessage());
-    $errorMessage = 'Unable to load service records right now.';
+    $errorMessage = 'We could not load the service records. Your data is safe.';
 }
 
 $messages = [
-    'created'  => ['success', 'Service record added successfully.'],
+    'created'  => ['success', 'Service record added successfully.', 'Add another record', BASE_URL . 'pages/services/create.php'],
     'updated'  => ['success', 'Service record updated successfully.'],
     'deleted'  => ['success', 'Service record deleted successfully.'],
-    'notfound' => ['error', 'Service record not found.'],
+    'notfound' => ['error', 'That service record could not be found. It may have been deleted.'],
     'error'    => ['error', 'Something went wrong. Please try again.'],
 ];
 
+$isFiltered = $keyword !== '' || ctype_digit($typeFilter);
 $exportQuery = http_build_query(['keyword' => $keyword, 'service_type_id' => $typeFilter]);
 
 $pageTitle = 'Service Records';
@@ -42,11 +44,12 @@ require $basePath . 'includes/header.php';
 </div>
 
 <?php if (isset($messages[$status])): ?>
-    <div class="<?= e($messages[$status][0]) ?>"><?= e($messages[$status][1]) ?></div>
-<?php endif; ?>
-
-<?php if ($errorMessage !== ''): ?>
-    <p class="error"><?= e($errorMessage) ?></p>
+    <div class="<?= e($messages[$status][0]) ?>">
+        <?= e($messages[$status][1]) ?>
+        <?php if (isset($messages[$status][2])): ?>
+            <a class="next-step" href="<?= e($messages[$status][3]) ?>"><?= e($messages[$status][2]) ?> &rarr;</a>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 
 <form method="get" action="index.php">
@@ -63,8 +66,12 @@ require $basePath . 'includes/header.php';
     <button type="submit"><?= icon('search') ?> Filter</button>
 </form>
 
-<?php if (empty($records)): ?>
-    <p>No service records found.</p>
+<?php if ($errorMessage !== ''): ?>
+    <?= error_notice($errorMessage) ?>
+<?php elseif (empty($records) && $isFiltered): ?>
+    <?= empty_state('search', 'No matching service records', 'Nothing matches your search or filter. Check the spelling or choose "All service types".', 'index.php', 'Clear filters', 'search') ?>
+<?php elseif (empty($records)): ?>
+    <?= empty_state('wrench', 'No service records yet', 'Log the first service done on a vehicle to build its history.', 'create.php', 'Add the first record') ?>
 <?php else: ?>
     <table>
         <tr>
